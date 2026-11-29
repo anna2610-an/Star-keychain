@@ -49,10 +49,13 @@ void showOk(uint8_t addr, int sda, int scl) {
   display.begin(SSD1306_SWITCHCAPVCC, addr, true, false);
   display.clearDisplay();
   display.setTextColor(SSD1306_WHITE);
-  display.setTextSize(3);
+  // A yellow/blue OLED has a yellow band on rows 0-15 with a dark gap under it, so text that
+  // crosses row 16 looks cut in two: the heading stays in the band, the rest starts below it.
+  display.setTextSize(2);
   display.setCursor(0, 0);
   display.println("OK");
   display.setTextSize(1);
+  display.setCursor(0, 20);
   display.printf("SDA = GPIO%d\n", sda);
   display.printf("SCK = GPIO%d\n", scl);
   display.printf("addr 0x%02X\n", addr);

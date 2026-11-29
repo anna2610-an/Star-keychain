@@ -9,6 +9,11 @@
 //   DIZZY   : shaken (MPU6050), keeps spinning for a while
 // It also runs with no sensors connected: then only the cycle shows.
 //
+// A WS2812B RGB LED on PIN_LED glows in the colour of the current emotion:
+//   neutral white, happy yellow, love pink, angry red, dizzy purple, sad blue, cry cyan.
+// It is driven with rgbLedWrite() from the ESP32 Arduino core 3.x and newer
+// (on core 2.x the same function is called neopixelWrite()).
+//
 // The touch pad is a TTP223: its OUT pin is HIGH while touched.
 
 #include <Arduino.h>
@@ -42,6 +47,18 @@ const int POKES_FOR_ANGRY = 5;
 const unsigned long ANGRY_HOLD_MS = 4000;
 const unsigned long DIZZY_HOLD_MS = 3000;    // stays dizzy after the shaking stops
 const unsigned long MOOD_CYCLE_MS = 60000;   // each emotion shows this long when left alone
+
+// ---- mood light (one WS2812B RGB LED on PIN_LED) ----
+const uint8_t LED_BRIGHTNESS = 40;           // 0..255, kept low to save the battery
+struct Rgb { uint8_t r, g, b; };
+const Rgb COLOR_NEUTRAL = {255, 255, 255};   // white
+const Rgb COLOR_HAPPY   = {255, 190, 0};     // yellow
+const Rgb COLOR_SAD     = {0, 60, 255};      // blue
+const Rgb COLOR_LOVE    = {255, 30, 120};    // pink
+const Rgb COLOR_ANGRY   = {255, 0, 0};       // red
+const Rgb COLOR_CRY     = {0, 200, 255};     // cyan
+const Rgb COLOR_DIZZY   = {160, 0, 255};     // purple
+const unsigned long LED_REFRESH_MS = 1000;   // re-send the colour this often
 
 // ---- shake detection ----
 const float GRAVITY = 9.81f;
@@ -233,6 +250,35 @@ void drawFace(unsigned long now) {
   display.display();
 }
 
+// ---------- mood light ----------
+
+Rgb moodColor(Mood m) {
+  switch (m) {
+    case HAPPY: return COLOR_HAPPY;
+    case SAD:   return COLOR_SAD;
+    case LOVE:  return COLOR_LOVE;
+    case ANGRY: return COLOR_ANGRY;
+    case CRY:   return COLOR_CRY;
+    case DIZZY: return COLOR_DIZZY;
+    default:    return COLOR_NEUTRAL;
+  }
+}
+
+void updateLed(unsigned long now) {
+  static Mood shown = NEUTRAL;
+  static unsigned long lastSent = 0;
+  static bool first = true;
+  if (!first && shown == mood && now - lastSent < LED_REFRESH_MS) return;
+  first = false;
+  shown = mood;
+  lastSent = now;
+  Rgb c = moodColor(mood);
+  rgbLedWrite(PIN_LED,
+              (uint8_t)((uint16_t)c.r * LED_BRIGHTNESS / 255),
+              (uint8_t)((uint16_t)c.g * LED_BRIGHTNESS / 255),
+              (uint8_t)((uint16_t)c.b * LED_BRIGHTNESS / 255));
+}
+
 // ---------- sensors ----------
 
 void readTouch(unsigned long now) {
@@ -323,4 +369,5 @@ void loop() {
   readShake(now);
   mood = pickMood(now);
   drawFace(now);
+  updateLed(now);
 }
