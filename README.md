@@ -46,7 +46,7 @@ Solder wires straight to the pads; there is no room for pin headers.
 | LiPo + / - | Charger B+ / B- |
 | Charger 5V | ESP32-C3 5V |
 | Charger GND | ESP32-C3 GND, OLED GND, MPU6050 GND, TTP223 GND |
-| ESP32-C3 3V3 | OLED VCC, MPU6050 VCC, TTP223 VCC |
+| ESP32-C3 3V3 | OLED VDD (labelled VCC on some modules), MPU6050 VCC, TTP223 VCC |
 | ESP32-C3 GPIO4 | OLED SDA, MPU6050 SDA |
 | ESP32-C3 GPIO5 | OLED SCL, MPU6050 SCL |
 | ESP32-C3 GPIO3 | TTP223 OUT |
