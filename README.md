@@ -73,6 +73,8 @@ together with the PlatformIO project.
 The generated project targets a generic ESP32 devkit. Change the board in `platformio.ini`
 to an ESP32-C3 board (for example `esp32-c3-devkitm-1`) before uploading.
 
+![The seven faces on the 128x64 OLED](faces.svg)
+
 | Emotion | Trigger | Face |
 |---|---|---|
 | Neutral | Nothing happening | Round eyes that blink |
