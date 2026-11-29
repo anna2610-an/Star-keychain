@@ -15,6 +15,7 @@ Overall size: about 100.8 x 96.2 x 20.8 mm.
 | `model.py` | Parametric CadQuery model (all dimensions in the `Params` class) |
 | `firmware/main.cpp` | Arduino-framework firmware for the face effects |
 | `firmware/star_key/` | The same firmware as an Arduino sketch with its `pins.h`, ready for `arduino-cli` |
+| `firmware/i2c_scan/` | Wiring check: finds which GPIOs the OLED is on and reports by LED blinks and on the OLED |
 | `builds/v6/` | Printable files: `base` and `lid` as STL / STEP, `plates.3mf`, and the preview image |
 
 ## Parts to buy
@@ -50,8 +51,8 @@ their pads.
 | Charger 5V | ESP32-C3 5V |
 | Charger GND | ESP32-C3 GND, OLED GND, MPU6050 GND, TTP223 GND |
 | ESP32-C3 3V3 | OLED VDD (labelled VCC on some modules), MPU6050 VCC, TTP223 VCC |
-| ESP32-C3 GPIO4 | OLED SDA, MPU6050 SDA |
-| ESP32-C3 GPIO5 | OLED SCK (same as SCL), MPU6050 SCL |
+| ESP32-C3 GPIO5 | OLED SDA, MPU6050 SDA |
+| ESP32-C3 GPIO4 | OLED SCK (same as SCL), MPU6050 SCL |
 | ESP32-C3 GPIO3 | TTP223 OUT |
 
 ## Assembly
@@ -71,7 +72,7 @@ their pads.
 
 `firmware/main.cpp` is built with PlatformIO (Arduino framework) and uses Adafruit SSD1306,
 Adafruit GFX and Adafruit MPU6050. It expects an `include/pins.h` that defines `PIN_I2C_SDA`
-(GPIO4), `PIN_I2C_SCL` (GPIO5) and `PIN_TOUCH` (GPIO3); the cadsmith build generates this file
+(GPIO5), `PIN_I2C_SCL` (GPIO4) and `PIN_TOUCH` (GPIO3); the cadsmith build generates this file
 together with the PlatformIO project.
 
 The generated project targets a generic ESP32 devkit. Change the board in `platformio.ini`
@@ -79,15 +80,19 @@ to an ESP32-C3 board (for example `esp32-c3-devkitm-1`) before uploading.
 
 ![The seven faces on the 128x64 OLED](faces.svg)
 
-| Emotion | Trigger | Face |
+Left alone, the face walks through all seven emotions, one minute each: neutral, happy, love,
+angry, dizzy, sad, cry. This also works with no sensors connected. The sensors interrupt
+the cycle:
+
+| Emotion | Sensor trigger | Face |
 |---|---|---|
-| Neutral | Nothing happening | Round eyes that blink |
+| Neutral | - | Round eyes that blink |
 | Love | Petting: hand resting on or stroking the forehead | Pulsing heart eyes, floating hearts |
 | Happy | A short tap, and for 4 s after being petted | `^ ^` eyes and a smile |
 | Angry | Poked 5 times within 2.5 s | Slanted brows, gritted teeth, shaking |
 | Dizzy | Shaking | Spinning spiral eyes, held 3 s after the shaking stops |
-| Sad | Left alone for 1 minute | Drooping eyes and a frown |
-| Cry | Left alone for 2 minutes | Shut eyes, streaming tears |
+| Sad | - | Drooping eyes and a frown |
+| Cry | - | Shut eyes, streaming tears |
 
 All timings and thresholds are named constants at the top of `main.cpp`.
 

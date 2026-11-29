@@ -73,7 +73,7 @@
     <polygon points="102,14 74,14 102,28" fill="#000"/>
     <line x1="74" y1="13" x2="102" y2="19" stroke="#fff" stroke-width="3"/>
     <path d="M54 55 Q64 43 74 55" fill="none" stroke="#fff" stroke-width="2"/>
-    <text x="64" y="78" fill="#fff">Sad (alone 1 min)</text>
+    <text x="64" y="78" fill="#fff">Sad</text>
   </g>
 
   <!-- Cry -->
@@ -85,6 +85,6 @@
     <rect x="86" y="32" width="4" height="32" fill="#fff"/>
     <circle cx="32" cy="46" r="3" fill="#fff"/><circle cx="96" cy="53" r="3" fill="#fff"/>
     <circle cx="64" cy="52" r="6" fill="#fff"/><circle cx="64" cy="55" r="3" fill="#000"/>
-    <text x="64" y="78" fill="#fff">Cry (alone 2 min)</text>
+    <text x="64" y="78" fill="#fff">Cry</text>
   </g>
 </svg>

@@ -1,13 +1,13 @@
 // Star smart key - the OLED is the face.
 //
-// Emotions and what triggers them:
-//   NEUTRAL : nothing happening, eyes blink
+// Left alone, the face walks through all seven emotions, one minute each:
+//   NEUTRAL -> HAPPY -> LOVE -> ANGRY -> DIZZY -> SAD -> CRY -> ...
+// The sensors interrupt that cycle:
 //   LOVE    : petting (hand resting on / stroking the forehead touch pad)
 //   HAPPY   : a short tap, and for a while after being petted
 //   ANGRY   : poked many times in a row
 //   DIZZY   : shaken (MPU6050), keeps spinning for a while
-//   SAD     : left alone for a while
-//   CRY     : left alone for a long time
+// It also runs with no sensors connected: then only the cycle shows.
 //
 // The touch pad is a TTP223: its OUT pin is HIGH while touched.
 
@@ -25,7 +25,7 @@ const int SCREEN_H = 64;
 const uint8_t OLED_ADDR = 0x3C;
 const int EYE_LEFT_X = 40;
 const int EYE_RIGHT_X = 88;
-const int EYE_Y = 26;
+const int EYE_Y = 30;   // keeps the eyes in the blue zone of a yellow/blue OLED (top 16 rows are yellow)
 const int EYE_R = 12;
 const int MOUTH_X = 64;
 const int MOUTH_Y = 52;
@@ -41,8 +41,7 @@ const unsigned long POKE_WINDOW_MS = 2500;   // taps inside this window are coun
 const int POKES_FOR_ANGRY = 5;
 const unsigned long ANGRY_HOLD_MS = 4000;
 const unsigned long DIZZY_HOLD_MS = 3000;    // stays dizzy after the shaking stops
-const unsigned long SAD_AFTER_MS = 60000;    // no interaction -> sad
-const unsigned long CRY_AFTER_MS = 120000;   // no interaction -> cry
+const unsigned long MOOD_CYCLE_MS = 60000;   // each emotion shows this long when left alone
 
 // ---- shake detection ----
 const float GRAVITY = 9.81f;
@@ -56,6 +55,10 @@ bool imuOk = false;
 
 enum Mood { NEUTRAL, HAPPY, SAD, LOVE, ANGRY, CRY, DIZZY };
 Mood mood = NEUTRAL;
+
+// order of the emotions shown when nothing is touching or shaking the key
+const Mood MOOD_CYCLE[] = {NEUTRAL, HAPPY, LOVE, ANGRY, DIZZY, SAD, CRY};
+const int MOOD_CYCLE_LEN = sizeof(MOOD_CYCLE) / sizeof(MOOD_CYCLE[0]);
 
 unsigned long loveUntil = 0;
 unsigned long happyUntil = 0;
@@ -291,16 +294,16 @@ Mood pickMood(unsigned long now) {
   if (now < loveUntil) return LOVE;
   if (now < angryUntil) return ANGRY;
   if (now < happyUntil) return HAPPY;
-  unsigned long alone = now - lastInteraction;
-  if (alone >= CRY_AFTER_MS) return CRY;
-  if (alone >= SAD_AFTER_MS) return SAD;
-  return NEUTRAL;
+  // nothing is reacting: walk through every emotion, one minute each
+  return MOOD_CYCLE[(now / MOOD_CYCLE_MS) % MOOD_CYCLE_LEN];
 }
 
 void setup() {
-  pinMode(PIN_TOUCH, INPUT);
+  // pull-down so the pin reads "not touched" while the touch module is not connected yet
+  pinMode(PIN_TOUCH, INPUT_PULLDOWN);
   Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL);
-  display.begin(SSD1306_SWITCHCAPVCC, OLED_ADDR);
+  // periphBegin = false: keep the I2C pins chosen above instead of the board defaults
+  display.begin(SSD1306_SWITCHCAPVCC, OLED_ADDR, true, false);
   display.clearDisplay();
   display.display();
   imuOk = mpu.begin();

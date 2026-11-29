@@ -341,7 +341,7 @@ WIRES = [
     ("charger.+", "mcu.VIN"),
     ("charger.-", "mcu.GND", "oled.GND", "imu.GND", "touch.B"),
     ("mcu.3V3", "oled.VCC", "imu.VCC"),
-    ("mcu.GPIO4", "oled.SDA", "imu.SDA"),
-    ("mcu.GPIO5", "oled.SCL", "imu.SCL"),
+    ("mcu.GPIO5", "oled.SDA", "imu.SDA"),
+    ("mcu.GPIO4", "oled.SCL", "imu.SCL"),
     ("mcu.GPIO3", "touch.A"),
 ]
