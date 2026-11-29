@@ -4,7 +4,7 @@ A 3D-printable smart keychain in the shape of a five-pointed star. A 0.96" OLED 
 the lid is the star's face. It has seven emotions: it falls in love when you pet its forehead,
 gets dizzy when you shake it, and can also be happy, angry, sad or crying.
 
-![Star keychain: iso, front, right and top views](builds/v5/preview.png)
+![Star keychain: iso, front, right and top views](builds/v6/preview.png)
 
 Overall size: about 100.8 x 96.2 x 20.8 mm.
 
@@ -14,7 +14,8 @@ Overall size: about 100.8 x 96.2 x 20.8 mm.
 |---|---|
 | `model.py` | Parametric CadQuery model (all dimensions in the `Params` class) |
 | `firmware/main.cpp` | Arduino-framework firmware for the face effects |
-| `builds/v5/` | Printable files: `base` and `lid` as STL / STEP, `plates.3mf`, and the preview image |
+| `firmware/star_key/` | The same firmware as an Arduino sketch with its `pins.h`, ready for `arduino-cli` |
+| `builds/v6/` | Printable files: `base` and `lid` as STL / STEP, `plates.3mf`, and the preview image |
 
 ## Parts to buy
 
@@ -39,7 +40,9 @@ These sizes are nominal. Measure your own modules and adjust `Params` in `model.
 
 ## Wiring
 
-Solder wires straight to the pads; there is no room for pin headers.
+The OLED header reads GND, VDD, SCK, SDA. It can keep its factory pin header: solder the wires
+to the pin tips, since a Dupont plug does not fit inside. Wire the other modules straight to
+their pads.
 
 | From | To |
 |---|---|
@@ -48,7 +51,7 @@ Solder wires straight to the pads; there is no room for pin headers.
 | Charger GND | ESP32-C3 GND, OLED GND, MPU6050 GND, TTP223 GND |
 | ESP32-C3 3V3 | OLED VDD (labelled VCC on some modules), MPU6050 VCC, TTP223 VCC |
 | ESP32-C3 GPIO4 | OLED SDA, MPU6050 SDA |
-| ESP32-C3 GPIO5 | OLED SCL, MPU6050 SCL |
+| ESP32-C3 GPIO5 | OLED SCK (same as SCL), MPU6050 SCL |
 | ESP32-C3 GPIO3 | TTP223 OUT |
 
 ## Assembly
@@ -58,7 +61,8 @@ Solder wires straight to the pads; there is no room for pin headers.
    ESP32-C3 in behind it, under the sensor deck.
 3. Tape the MPU6050 onto the deck in the top arm.
 4. Lay the battery in the cradle above the boards.
-5. Rest the OLED on the cradle posts, glass up.
+5. Stick a 1 mm foam pad on the battery, then rest the OLED on the cradle posts, glass up,
+   with its pin header dropping into the gap above the battery's top edge.
 6. Tape the TTP223 inside the frame under the lid (it must touch the lid to sense a finger).
 7. Push an M3 nut to the end of each hex pocket in the underside, close the lid and fit the
    four M3x16 screws. The heads sit flush in the lid.

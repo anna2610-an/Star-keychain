@@ -30,7 +30,8 @@ Joints
     in the underside. No moving joints.
 
 Bought hardware (envelopes are assumptions - measure yours before printing)
-    oled     0.96" SSD1306 I2C, PCB 27.3 x 27.8, glass 26.7 x 19.3
+    oled     0.96" SSD1306 I2C (GM009605 v4.3), PCB 27.3 x 27.8, glass 26.7 x 19.3,
+             4 corner holes, 4-pin header GND VDD SCK SDA on the top edge, pins out the back
     mcu      ESP32-C3 super mini, 22.5 x 18 x 4.5
     charger  Type-C charge + 5 V boost module, 26 x 18 x 8, USB-C on a short edge
     battery  1S LiPo ~600 mAh, 30 x 25 x 6
@@ -39,7 +40,11 @@ Bought hardware (envelopes are assumptions - measure yours before printing)
     4 x M3x16 screw, 4 x M3 nut
 
 Assumptions
-    - Wires are soldered straight to the pads (no pin headers).
+    - The OLED keeps its factory pin header: the pins hang 8.5 mm behind the PCB in a gap
+      left between the battery and the sensor deck. Solder the wires to the pin tips (a
+      Dupont plug does not fit inside). The other modules are wired straight to their pads.
+    - The OLED's top edge rests on the cradle posts; its lower edge rests on the battery
+      through a 1 mm foam pad, and the lid holds it down.
     - The MCU's own USB port is inside: flash it before closing (or open the 4 screws).
     - Wiring kinds: esp32_devkit stands in for the ESP32-C3 mini, usb_power_bank stands in
       for LiPo + charge/boost module (battery soldered to the module's B+/B-), button stands
@@ -76,27 +81,34 @@ class Params:
     # battery
     bat_x, bat_y, bat_h = 30.0, 25.0, 6.0
     bat_clear = 0.3
+    bat_cy = -2.6           # battery sits low to leave room for the OLED pin header
     rail_z = 10.0           # battery rests here (above the boards)
 
     # OLED
     pcb_x, pcb_y, pcb_t = 27.3, 27.8, 1.6
     glass_x, glass_y, glass_t = 26.7, 19.3, 1.5
-    glass_off_y = -1.5      # glass sits low on the PCB
+    glass_off_y = -0.3      # glass centre on the PCB
+    oled_hole_d = 2.2
+    oled_hole_x, oled_hole_y = 11.65, 11.9
+    oled_notch_w, oled_notch_h = 14.0, 2.5   # flex cut-out in the bottom edge
+    hdr_w, hdr_t, hdr_len = 10.2, 2.6, 8.5   # 4-pin header behind the PCB
+    hdr_y = 12.3            # header row centre
     shelf_z = 17.0          # PCB underside
     window_clear = 0.3
 
     # cradle blocks (mirrored in X)
     cradle_x0, cradle_x1 = 9.6, 17.3
-    cradle_y = 15.6
+    cradle_y = 15.6         # top end of the cradle blocks
+    cradle_y_low = -18.2    # bottom end
 
     # sensor deck over the MCU (top arm) + MPU6050
     deck_z0, deck_z1 = 7.0, 8.6
     deck_half_x = 10.1
-    deck_y0 = 13.2
+    deck_y0 = 13.9
     pillar_x1 = 12.5
     pillar_y1 = 24.0
     imu_x, imu_y, imu_t = 16.0, 21.0, 3.0
-    imu_y0 = 13.5
+    imu_y0 = 14.2
 
     # touch pad under the lid
     touch_x, touch_y, touch_t = 14.5, 10.5, 2.0
@@ -179,7 +191,7 @@ def base():
     # battery cradle + OLED shelf, one block each side of the board column
     for sx in (1, -1):
         x0, x1 = sorted((sx * P.cradle_x0, sx * P.cradle_x1))
-        body = body.union(_box(x0, x1, -P.cradle_y, P.cradle_y, P.floor - 0.5, P.shelf_z))
+        body = body.union(_box(x0, x1, P.cradle_y_low, P.cradle_y, P.floor - 0.5, P.shelf_z))
         # pillars carrying the sensor deck
         x0, x1 = sorted((sx * P.cradle_x0, sx * P.pillar_x1))
         body = body.union(_box(x0, x1, P.cradle_y - 0.5, P.pillar_y1, P.floor - 0.5, P.deck_z1))
@@ -189,7 +201,7 @@ def base():
 
     bx = P.bat_x / 2 + P.bat_clear
     by = P.bat_y / 2 + P.bat_clear
-    body = body.cut(_box(-bx, bx, -by, by, P.rail_z, P.base_h + 1))
+    body = body.cut(_box(-bx, bx, P.bat_cy - by, P.bat_cy + by, P.rail_z, P.base_h + 1))
 
     # screw posts
     for (x, y) in _post_points():
@@ -248,10 +260,19 @@ def lid():
 
 def oled():
     pcb = _box(-P.pcb_x / 2, P.pcb_x / 2, -P.pcb_y / 2, P.pcb_y / 2, 0, P.pcb_t)
+    for sx in (1, -1):
+        for sy in (1, -1):
+            pcb = pcb.cut(cq.Workplane("XY").circle(P.oled_hole_d / 2).extrude(P.pcb_t + 2)
+                          .translate((sx * P.oled_hole_x, sy * P.oled_hole_y, -1)))
+    pcb = pcb.cut(_box(-P.oled_notch_w / 2, P.oled_notch_w / 2,
+                       -P.pcb_y / 2 - 1, -P.pcb_y / 2 + P.oled_notch_h, -1, P.pcb_t + 1))
     glass = _box(-P.glass_x / 2, P.glass_x / 2,
                  P.glass_off_y - P.glass_y / 2, P.glass_off_y + P.glass_y / 2,
                  P.pcb_t - 0.5, P.pcb_t + P.glass_t)
-    return pcb.union(glass).translate((0, 0, P.shelf_z))
+    # factory pin header: GND VDD SCK SDA on the top edge, pins hanging behind the PCB
+    header = _box(-P.hdr_w / 2, P.hdr_w / 2, P.hdr_y - P.hdr_t / 2, P.hdr_y + P.hdr_t / 2,
+                  -P.hdr_len, 0.5)
+    return pcb.union(glass).union(header).translate((0, 0, P.shelf_z))
 
 
 def charger():
@@ -271,7 +292,7 @@ def mcu():
 
 
 def battery():
-    return _box(-P.bat_x / 2, P.bat_x / 2, -P.bat_y / 2, P.bat_y / 2,
+    return _box(-P.bat_x / 2, P.bat_x / 2, P.bat_cy - P.bat_y / 2, P.bat_cy + P.bat_y / 2,
                 P.rail_z, P.rail_z + P.bat_h)
 
 
